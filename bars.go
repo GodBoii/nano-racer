@@ -12,6 +12,9 @@ import (
 // barWidth is how many characters wide a full progress bar is.
 const barWidth = 30
 
+// A normal lap count is never negative, so this marks a stopped lane.
+const crashedProgress = -1
+
 // watch draws the progress bars again and again until every lane is done.
 //
 // progress holds one lap counter per lane. The lanes add to the counters,
@@ -32,7 +35,7 @@ func (r *Race) watch(progress []atomic.Int64) {
 	for {
 		stillRunning := r.drawBars(progress)
 		if !stillRunning {
-			return // that was the final drawing, with every bar full
+			return // every lane has finished or crashed
 		}
 		// Pause before drawing again: 20 drawings per second looks smooth
 		// and costs almost nothing.
@@ -63,6 +66,10 @@ func (r *Race) drawBars(progress []atomic.Int64) bool {
 		// Load reads the counter safely while a lane may be changing it.
 		// It gives an int64, and int(...) converts that to a plain int.
 		done := int(progress[i].Load())
+		if done == crashedProgress {
+			fmt.Printf("%-*s crashed\n", nameWidth, l.name)
+			continue
+		}
 		if done < r.laps {
 			stillRunning = true
 		}

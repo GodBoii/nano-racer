@@ -20,9 +20,10 @@ type lane struct {
 // Result is what one lane achieved. It starts with a capital letter because
 // people using the library need to read it.
 type Result struct {
-	Name   string
-	Total  time.Duration // time for all the laps together
-	PerLap time.Duration // average time for one lap
+	Name    string
+	Total   time.Duration // time for all the laps together
+	PerLap  time.Duration // average time for one lap
+	Crashed bool          // the lane panicked; its timings are not ranked
 }
 
 // Race holds everything about one race: who is in it and how long it is.
@@ -69,7 +70,8 @@ func (r *Race) Laps(n int) *Race {
 }
 
 // Run starts every lane at the same moment and waits for all of them to
-// finish. It returns one Result per lane, in the order the lanes were added.
+// finish. A panic stops only that lane. Run returns one Result per lane,
+// in the order the lanes were added.
 func (r *Race) Run() []Result {
 	// make creates a slice with a fixed number of empty slots, one per lane.
 	// Each lane writes into its own slot, so no two lanes ever touch the
@@ -108,7 +110,7 @@ func (r *Race) Run() []Result {
 	}
 
 	// Draw the progress bars while the lanes run. This returns once every
-	// lane has completed its last lap.
+	// lane has completed its last lap or crashed.
 	r.watch(progress)
 
 	// Without this line Run could return before a lane had saved its
@@ -121,7 +123,17 @@ func (r *Race) Run() []Result {
 // Lowercase name, so it is a private helper.
 //
 // done is this lane's lap counter. It goes up by one after every lap.
-func (r *Race) runLane(l lane, done *atomic.Int64) Result {
+func (r *Race) runLane(l lane, done *atomic.Int64) (result Result) {
+	// recover can catch a panic only inside a deferred function in this
+	// goroutine. Leave the other lanes running and tell the bars to stop
+	// waiting for laps this lane will never finish.
+	defer func() {
+		if recover() != nil {
+			result = Result{Name: l.name, Crashed: true}
+			done.Store(crashedProgress)
+		}
+	}()
+
 	start := time.Now()
 	for i := 0; i < r.laps; i++ {
 		l.fn()

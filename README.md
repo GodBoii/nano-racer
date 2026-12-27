@@ -57,6 +57,10 @@ and then the results:
 2. plus      32.492µs per lap   21.8x slower  <- slowest
 ```
 
+If a lane function panics, its remaining laps are skipped and its result has
+`Crashed` set to true. Other lanes finish normally. The report lists crashed
+lanes after the finishers, without a time or ranking.
+
 ## Try it
 
 The `examples` folder has four races you can run straight away:
