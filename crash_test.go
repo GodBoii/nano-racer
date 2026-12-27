@@ -34,7 +34,7 @@ func TestCrashedLaneDoesNotKeepBarsRunning(t *testing.T) {
 	counts[0].Store(crashedProgress)
 	var stillRunning bool
 	output := captureOutput(t, func() { stillRunning = race.drawBars(counts) })
-	if !stillRunning || !strings.Contains(output, "broken crashed") {
+	if !stillRunning || !strings.Contains(output, "broken crashed\x1b[K") {
 		t.Fatalf("expected one running and one crashed lane, got running=%t: %q", stillRunning, output)
 	}
 	counts[1].Store(3)

@@ -67,7 +67,8 @@ func (r *Race) drawBars(progress []atomic.Int64) bool {
 		// It gives an int64, and int(...) converts that to a plain int.
 		done := int(progress[i].Load())
 		if done == crashedProgress {
-			fmt.Printf("%-*s crashed\n", nameWidth, l.name)
+			// Clear the rest of the old bar: the crash label is shorter.
+			fmt.Printf("%-*s crashed\x1b[K\n", nameWidth, l.name)
 			continue
 		}
 		if done < r.laps {
